@@ -1,0 +1,22 @@
+name: diag
+on: workflow_dispatch
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 20}
+      - name: decrypt payload
+        env: {RENDER_KEY: "${{ secrets.RENDER_KEY }}"}
+        run: |
+          openssl enc -d -aes-256-cbc -pbkdf2 -in payload.enc -out payload.tar.gz -pass env:RENDER_KEY
+          tar xzf payload.tar.gz
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          npm install --no-audit --no-fund
+      - name: render diag 15 frames
+        run: node render/render.mjs 0 15
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: diag, path: "chunk-0-15.mp4", retention-days: 2}
