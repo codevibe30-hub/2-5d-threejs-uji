@@ -1,9 +1,13 @@
 name: diag
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      from: {required: true, default: "1536"}
+      to: {required: true, default: "1626"}
 jobs:
   diag:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -15,8 +19,10 @@ jobs:
           tar xzf payload.tar.gz
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
           npm install --no-audit --no-fund
-      - name: render diag 15 frames
-        run: node render/render.mjs 0 15
+      - name: render window
+        run: node render/render.mjs ${{ inputs.from }} ${{ inputs.to }}
       - uses: actions/upload-artifact@v4
-        if: always()
-        with: {name: diag, path: "chunk-0-15.mp4", retention-days: 2}
+        with:
+          name: chunk-${{ inputs.from }}-${{ inputs.to }}
+          path: chunk-${{ inputs.from }}-${{ inputs.to }}.mp4
+          retention-days: 3
